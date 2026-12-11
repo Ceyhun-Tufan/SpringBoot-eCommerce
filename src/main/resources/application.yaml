@@ -52,3 +52,15 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     operations-sorter: method
+
+app:
+  security:
+    jwt:
+      issuer: ecommerce-api
+      secret: ${JWT_SECRET:local-dev-only-jwt-signing-secret-must-be-at-least-32-bytes-long}
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    rate-limit:
+      enabled: true
+      auth-max-requests: 20
+      auth-window: 1m

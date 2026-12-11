@@ -21,3 +21,8 @@ logging:
   level:
     root: INFO
     com.jei.ecommerce: INFO
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}

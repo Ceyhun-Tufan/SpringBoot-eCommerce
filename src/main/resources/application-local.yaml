@@ -1,0 +1,18 @@
+spring:
+  docker:
+    compose:
+      enabled: true
+      lifecycle-management: start-only
+      file: compose.yaml
+  jpa:
+    show-sql: false
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.jei.ecommerce: DEBUG
+    org.springframework.modulith: INFO

@@ -54,13 +54,27 @@ public interface InventoryRepository extends JpaRepository<InventoryItem, UUID> 
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
-      """
-      UPDATE InventoryItem i
-      SET i.availableQty = i.availableQty + :delta,
-          i.version = i.version + 1,
-          i.updatedAt = :now
-      WHERE i.skuId = :skuId
-      """)
-  int restockAtomically(
+      value =
+          """
+          INSERT INTO inventory_items (sku_id, available_qty, reserved_qty, version, created_at, updated_at)
+          VALUES (:skuId, 0, 0, 0, :now, :now)
+          ON CONFLICT (sku_id) DO NOTHING
+          """,
+      nativeQuery = true)
+  int initializeIfAbsent(@Param("skuId") UUID skuId, @Param("now") Instant now);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(
+      value =
+          """
+          INSERT INTO inventory_items (sku_id, available_qty, reserved_qty, version, created_at, updated_at)
+          VALUES (:skuId, :delta, 0, 0, :now, :now)
+          ON CONFLICT (sku_id) DO UPDATE
+          SET available_qty = inventory_items.available_qty + EXCLUDED.available_qty,
+              version = inventory_items.version + 1,
+              updated_at = EXCLUDED.updated_at
+          """,
+      nativeQuery = true)
+  int upsertRestockAtomically(
       @Param("skuId") UUID skuId, @Param("delta") int delta, @Param("now") Instant now);
 }

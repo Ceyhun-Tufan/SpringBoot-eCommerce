@@ -24,7 +24,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,14 +67,7 @@ public class InventoryService implements InventoryPort {
   @Transactional
   public void ensureInitialized(UUID skuId) {
     Objects.requireNonNull(skuId, "skuId must not be null");
-    if (inventoryRepository.existsById(skuId)) {
-      return;
-    }
-    try {
-      inventoryRepository.saveAndFlush(InventoryItem.initialize(skuId, 0));
-    } catch (DataIntegrityViolationException ignored) {
-      // Another thread initialized this SKU concurrently; idempotent no-op.
-    }
+    inventoryRepository.initializeIfAbsent(skuId, Instant.now(clock));
   }
 
   @Transactional
@@ -86,16 +78,7 @@ public class InventoryService implements InventoryPort {
     }
 
     Instant now = Instant.now(clock);
-    int updated = inventoryRepository.restockAtomically(skuId, quantityDelta, now);
-    if (updated == 0) {
-      try {
-        InventoryItem created =
-            inventoryRepository.saveAndFlush(InventoryItem.initialize(skuId, quantityDelta));
-        return toSnapshot(created);
-      } catch (DataIntegrityViolationException ex) {
-        inventoryRepository.restockAtomically(skuId, quantityDelta, now);
-      }
-    }
+    inventoryRepository.upsertRestockAtomically(skuId, quantityDelta, now);
     return getRequiredStock(skuId);
   }
 

@@ -75,3 +75,7 @@ app:
   idempotency:
     cleanup-interval: 1h
     cleanup-batch-size: 500
+  payment:
+    provider: mock
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:local-dev-only-webhook-hmac-secret-at-least-32-bytes}
+    webhook-tolerance: 5m

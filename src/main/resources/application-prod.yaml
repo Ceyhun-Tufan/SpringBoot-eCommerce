@@ -28,3 +28,5 @@ app:
       secret: ${JWT_SECRET}
     rate-limit:
       trust-forwarded-for: false
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}

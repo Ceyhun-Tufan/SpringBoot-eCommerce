@@ -4,7 +4,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "app.security.rate-limit")
-public record RateLimitProperties(boolean enabled, int authMaxRequests, Duration authWindow) {
+public record RateLimitProperties(
+    boolean enabled, int authMaxRequests, Duration authWindow, boolean trustForwardedFor) {
 
   public RateLimitProperties {
     if (authMaxRequests <= 0) {

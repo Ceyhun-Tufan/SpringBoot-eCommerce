@@ -26,3 +26,5 @@ app:
   security:
     jwt:
       secret: ${JWT_SECRET}
+    rate-limit:
+      trust-forwarded-for: false

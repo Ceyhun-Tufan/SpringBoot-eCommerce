@@ -20,13 +20,17 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CatalogAdminService {
@@ -86,10 +90,9 @@ public class CatalogAdminService {
       String name,
       String description,
       ProductStatus status) {
-    Product product =
-        productRepository
-            .findWithSkusById(productId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+    Product product = productRepository
+        .findWithSkusById(productId)
+        .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
 
     String previousSlug = product.getSlug();
 
@@ -118,10 +121,9 @@ public class CatalogAdminService {
 
   @Transactional
   public void archiveProduct(UUID productId) {
-    Product product =
-        productRepository
-            .findById(productId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+    Product product = productRepository
+        .findById(productId)
+        .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
     product.archive();
     evictProductCache(product.getSlug());
   }
@@ -133,10 +135,9 @@ public class CatalogAdminService {
       Money price,
       Map<String, String> attributes,
       boolean active) {
-    Product product =
-        productRepository
-            .findWithSkusById(productId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+    Product product = productRepository
+        .findWithSkusById(productId)
+        .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
 
     String normalizedCode = Sku.normalizeSkuCode(rawSkuCode);
     if (skuRepository.existsBySkuCodeIgnoreCase(normalizedCode)) {
@@ -162,11 +163,10 @@ public class CatalogAdminService {
       Money newPrice,
       Map<String, String> newAttributes,
       Boolean active) {
-    Sku sku =
-        skuRepository
-            .findWithProductById(skuId)
-            .filter(s -> s.getProduct().getId().equals(productId))
-            .orElseThrow(() -> new ResourceNotFoundException("Sku", skuId));
+    Sku sku = skuRepository
+        .findWithProductById(skuId)
+        .filter(s -> s.getProduct().getId().equals(productId))
+        .orElseThrow(() -> new ResourceNotFoundException("Sku", skuId));
 
     sku.update(newPrice, newAttributes, active);
     evictProductCache(sku.getProduct().getSlug());
@@ -174,25 +174,55 @@ public class CatalogAdminService {
   }
 
   private void evictProductCache(String slug) {
-    Cache cache = cacheManager.getCache(CatalogCacheConfig.PRODUCT_CACHE);
-    if (cache != null) {
-      cache.evict(slug);
-    }
+    runAfterCommitSafely(
+        "evict product cache for slug=" + slug,
+        () -> {
+          Cache cache = cacheManager.getCache(CatalogCacheConfig.PRODUCT_CACHE);
+          if (cache != null) {
+            cache.evict(slug);
+          }
+        });
   }
 
   private void evictCategoryTreeCache() {
-    Cache cache = cacheManager.getCache(CatalogCacheConfig.CATEGORY_TREE_CACHE);
-    if (cache != null) {
-      cache.clear();
+    runAfterCommitSafely(
+        "clear category tree cache",
+        () -> {
+          Cache cache = cacheManager.getCache(CatalogCacheConfig.CATEGORY_TREE_CACHE);
+          if (cache != null) {
+            cache.clear();
+          }
+        });
+  }
+
+  private static void runAfterCommitSafely(String actionName, Runnable action) {
+    Runnable safeAction = () -> {
+      try {
+        action.run();
+      } catch (RuntimeException ex) {
+        log.warn("Failed to {} after commit: {}", actionName, ex.getMessage());
+      }
+    };
+
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              safeAction.run();
+            }
+          });
+    } else {
+      safeAction.run();
     }
   }
 
   private static ProductDetailView toDetailView(Product product) {
-    var skus =
-        product.getSkus().stream()
-            .sorted(Comparator.comparing(Sku::getSkuCode))
-            .map(SkuView::from)
-            .toList();
+    var skus = product.getSkus().stream()
+        .sorted(Comparator.comparing(Sku::getSkuCode))
+        .map(SkuView::from)
+        .toList();
+
     return new ProductDetailView(
         product.getId(),
         product.getCategoryId(),

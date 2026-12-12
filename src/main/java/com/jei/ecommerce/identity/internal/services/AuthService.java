@@ -121,7 +121,9 @@ public class AuthService {
 
     if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
       ParsedRefreshToken parsed = jwtTokenService.parseRefreshToken(rawRefreshToken);
-      redisTokenRepository.revokeFamily(parsed.familyId());
+      String expectedHash = jwtTokenService.hashRefreshSecret(parsed.secret());
+      UUID ownerId = principal != null ? principal.userId() : null;
+      redisTokenRepository.revokeFamilyIfAuthorized(parsed.familyId(), expectedHash, ownerId);
     }
   }
 

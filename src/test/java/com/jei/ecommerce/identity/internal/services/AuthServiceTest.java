@@ -157,6 +157,8 @@ class AuthServiceTest {
     authService.logout(principal, rawRefresh);
 
     verify(redisTokenRepository).revokeAccessToken("jti-123", Duration.ofSeconds(300));
-    verify(redisTokenRepository).revokeFamily(familyId);
+    verify(redisTokenRepository)
+        .revokeFamilyIfAuthorized(
+            familyId, jwtTokenService.hashRefreshSecret("secret-value"), principal.userId());
   }
 }

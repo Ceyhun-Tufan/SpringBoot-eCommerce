@@ -39,6 +39,21 @@ public class RedisTokenRepository {
           """,
           String.class);
 
+  private static final DefaultRedisScript<Long> REVOKE_IF_AUTHORIZED_SCRIPT =
+      new DefaultRedisScript<>(
+          """
+          local storedHash = redis.call('HGET', KEYS[1], 'tokenHash')
+          if not storedHash then
+            return 0
+          end
+          local storedUserId = redis.call('HGET', KEYS[1], 'userId')
+          if storedHash == ARGV[1] or (ARGV[2] ~= '' and storedUserId == ARGV[2]) then
+            return redis.call('DEL', KEYS[1])
+          end
+          return 0
+          """,
+          Long.class);
+
   private final StringRedisTemplate redisTemplate;
 
   public void saveFamily(RefreshTokenFamily family, Duration ttl) {
@@ -77,6 +92,16 @@ public class RedisTokenRepository {
 
   public void revokeFamily(UUID familyId) {
     redisTemplate.delete(familyKey(familyId));
+  }
+
+  public boolean revokeFamilyIfAuthorized(UUID familyId, String expectedTokenHash, UUID ownerUserId) {
+    Long deleted =
+        redisTemplate.execute(
+            REVOKE_IF_AUTHORIZED_SCRIPT,
+            List.of(familyKey(familyId)),
+            expectedTokenHash == null ? "" : expectedTokenHash,
+            ownerUserId == null ? "" : ownerUserId.toString());
+    return deleted != null && deleted > 0;
   }
 
   public void revokeAccessToken(String tokenId, Duration remainingTtl) {

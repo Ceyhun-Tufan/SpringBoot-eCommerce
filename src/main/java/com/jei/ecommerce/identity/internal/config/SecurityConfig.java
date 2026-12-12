@@ -63,9 +63,12 @@ public class SecurityConfig {
       JwtTokenService jwtTokenService,
       RedisTokenRepository redisTokenRepository,
       AuthRateLimiter authRateLimiter,
+      RateLimitProperties rateLimitProperties,
       ObjectMapper objectMapper)
       throws Exception {
-    var rateLimitFilter = new AuthRateLimitFilter(authRateLimiter, objectMapper);
+    var rateLimitFilter =
+        new AuthRateLimitFilter(
+            authRateLimiter, objectMapper, rateLimitProperties.trustForwardedFor());
     var jwtAuthFilter = new JwtAuthenticationFilter(jwtTokenService, redisTokenRepository);
 
     return http.csrf(AbstractHttpConfigurer::disable)

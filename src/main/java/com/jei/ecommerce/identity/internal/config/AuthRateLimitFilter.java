@@ -24,6 +24,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
   private final AuthRateLimiter authRateLimiter;
   private final ObjectMapper objectMapper;
+  private final boolean trustForwardedFor;
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -60,11 +61,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     filterChain.doFilter(request, response);
   }
 
-  private static String resolveClientIp(HttpServletRequest request) {
-    String forwarded = request.getHeader("X-Forwarded-For");
-    if (forwarded != null && !forwarded.isBlank()) {
-      int comma = forwarded.indexOf(',');
-      return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+  private String resolveClientIp(HttpServletRequest request) {
+    if (trustForwardedFor) {
+      String forwarded = request.getHeader("X-Forwarded-For");
+      if (forwarded != null && !forwarded.isBlank()) {
+        int comma = forwarded.indexOf(',');
+        return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+      }
     }
     return request.getRemoteAddr();
   }

@@ -27,6 +27,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      repositories:
+        enabled: false
   cache:
     type: redis
     redis:
@@ -64,6 +68,10 @@ app:
       enabled: true
       auth-max-requests: 20
       auth-window: 1m
+      trust-forwarded-for: true
   inventory:
     expiry-sweep-interval: 60s
     expiry-batch-size: 50
+  idempotency:
+    cleanup-interval: 1h
+    cleanup-batch-size: 500

@@ -16,6 +16,7 @@ import com.jei.ecommerce.inventory.internal.models.ReservationStatus;
 import com.jei.ecommerce.inventory.internal.models.StockReservation;
 import com.jei.ecommerce.inventory.internal.repositories.InventoryRepository;
 import com.jei.ecommerce.inventory.internal.repositories.StockReservationRepository;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,7 +44,13 @@ class InventoryServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new InventoryService(inventoryRepository, reservationRepository, eventPublisher, clock);
+    service =
+        new InventoryService(
+            inventoryRepository,
+            reservationRepository,
+            eventPublisher,
+            BusinessMetrics.noop(),
+            clock);
   }
 
   @Test

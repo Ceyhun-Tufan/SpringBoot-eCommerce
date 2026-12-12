@@ -14,7 +14,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthRateLimiter {
 
-  private static final String KEY_PREFIX = "rl:auth:";
+  private static final String AUTH_KEY_PREFIX = "rl:auth:";
+  private static final String CHECKOUT_KEY_PREFIX = "rl:checkout:";
 
   private static final DefaultRedisScript<String> FIXED_WINDOW_SCRIPT =
       new DefaultRedisScript<>(
@@ -35,30 +36,49 @@ public class AuthRateLimiter {
   private final RateLimitProperties properties;
 
   public RateLimitDecision checkAuthRequest(String clientKey) {
+    return checkBucket(
+        AUTH_KEY_PREFIX + clientKey,
+        properties.authMaxRequests(),
+        properties.authWindow(),
+        "auth");
+  }
+
+  public RateLimitDecision checkCheckoutRequest(String clientKey) {
+    return checkBucket(
+        CHECKOUT_KEY_PREFIX + clientKey,
+        properties.checkoutMaxRequests(),
+        properties.checkoutWindow(),
+        "checkout");
+  }
+
+  private RateLimitDecision checkBucket(
+      String redisKey, int maxRequests, java.time.Duration window, String bucketName) {
     if (!properties.enabled()) {
-      return new RateLimitDecision(true, properties.authMaxRequests(), 0);
+      return new RateLimitDecision(true, maxRequests, 0);
     }
 
-    long windowSeconds = Math.max(1L, properties.authWindow().toSeconds());
+    long windowSeconds = Math.max(1L, window.toSeconds());
     try {
       String raw =
           redisTemplate.execute(
-              FIXED_WINDOW_SCRIPT,
-              List.of(KEY_PREFIX + clientKey),
-              String.valueOf(windowSeconds));
+              FIXED_WINDOW_SCRIPT, List.of(redisKey), String.valueOf(windowSeconds));
       if (raw == null || !raw.contains(":")) {
-        return new RateLimitDecision(true, properties.authMaxRequests(), 0);
+        return new RateLimitDecision(true, maxRequests, 0);
       }
 
       String[] parts = raw.split(":", 2);
       long count = Long.parseLong(parts[0]);
       long retryAfter = Long.parseLong(parts[1]);
-      long remaining = Math.max(0L, properties.authMaxRequests() - count);
-      boolean allowed = count <= properties.authMaxRequests();
+      long remaining = Math.max(0L, maxRequests - count);
+      boolean allowed = count <= maxRequests;
       return new RateLimitDecision(allowed, remaining, allowed ? 0 : retryAfter);
     } catch (RuntimeException ex) {
-      log.warn("Redis auth rate-limiter unavailable for key '{}': {}", clientKey, ex.getMessage());
-      return new RateLimitDecision(true, properties.authMaxRequests(), 0);
+      log.warn(
+          "Redis {} rate-limiter unavailable for key '{}': {}",
+          bucketName,
+          redisKey,
+          ex.getMessage());
+      return new RateLimitDecision(true, maxRequests, 0);
     }
   }
 

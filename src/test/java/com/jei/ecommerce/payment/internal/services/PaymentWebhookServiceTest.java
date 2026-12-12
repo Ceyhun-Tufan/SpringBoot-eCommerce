@@ -16,6 +16,7 @@ import com.jei.ecommerce.payment.internal.repositories.PaymentRepository;
 import com.jei.ecommerce.payment.internal.repositories.WebhookEventRepository;
 import com.jei.ecommerce.payment.internal.utils.WebhookSignatureVerifier;
 import com.jei.ecommerce.payment.internal.web.WebhookAckResponse;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,6 +53,7 @@ class PaymentWebhookServiceTest {
             webhookEventRepository,
             paymentRepository,
             eventPublisher,
+            BusinessMetrics.noop(),
             new ObjectMapper(),
             Clock.fixed(NOW, ZoneOffset.UTC));
   }

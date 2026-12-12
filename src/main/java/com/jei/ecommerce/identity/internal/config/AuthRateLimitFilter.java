@@ -21,6 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
   private static final String AUTH_PATH_PREFIX = "/api/v1/auth/";
+  private static final String CHECKOUT_PATH = "/api/v1/orders";
 
   private final AuthRateLimiter authRateLimiter;
   private final ObjectMapper objectMapper;
@@ -28,7 +29,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return !request.getRequestURI().startsWith(AUTH_PATH_PREFIX);
+    return !isAuthRequest(request) && !isCheckoutRequest(request);
   }
 
   @Override
@@ -36,7 +37,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
     String clientIp = resolveClientIp(request);
-    RateLimitDecision decision = authRateLimiter.checkAuthRequest(clientIp);
+    boolean isCheckout = isCheckoutRequest(request);
+    RateLimitDecision decision =
+        isCheckout
+            ? authRateLimiter.checkCheckoutRequest(clientIp)
+            : authRateLimiter.checkAuthRequest(clientIp);
     response.setHeader("X-RateLimit-Remaining", String.valueOf(decision.remaining()));
 
     if (!decision.allowed()) {
@@ -44,10 +49,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
       response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
       response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(decision.retryAfterSeconds()));
 
-      ProblemDetail problem =
-          ProblemDetail.forStatusAndDetail(
-              HttpStatus.TOO_MANY_REQUESTS,
-              "Too many authentication requests; please try again later");
+      String detail =
+          isCheckout
+              ? "Too many checkout requests; please try again shortly"
+              : "Too many authentication requests; please try again later";
+      ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, detail);
       problem.setTitle("Too Many Requests");
       problem.setType(URI.create("urn:ecommerce:error:rate_limit_exceeded"));
       problem.setInstance(URI.create(request.getRequestURI()));
@@ -59,6 +65,15 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     filterChain.doFilter(request, response);
+  }
+
+  private static boolean isAuthRequest(HttpServletRequest request) {
+    return request.getRequestURI().startsWith(AUTH_PATH_PREFIX);
+  }
+
+  private static boolean isCheckoutRequest(HttpServletRequest request) {
+    return "POST".equalsIgnoreCase(request.getMethod())
+        && CHECKOUT_PATH.equals(request.getRequestURI());
   }
 
   private String resolveClientIp(HttpServletRequest request) {

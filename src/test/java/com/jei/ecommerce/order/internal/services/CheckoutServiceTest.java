@@ -28,6 +28,7 @@ import com.jei.ecommerce.order.internal.models.ShippingAddress;
 import com.jei.ecommerce.order.internal.repositories.OrderRepository;
 import com.jei.ecommerce.shared.idempotency.IdempotencyResult;
 import com.jei.ecommerce.shared.idempotency.IdempotencyService;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import com.jei.ecommerce.shared.models.Money;
 import java.time.Clock;
 import java.time.Instant;
@@ -70,6 +71,7 @@ class CheckoutServiceTest {
             inventoryPort,
             orderRepository,
             eventPublisher,
+            BusinessMetrics.noop(),
             clock);
     stubIdempotencyPassthrough();
   }

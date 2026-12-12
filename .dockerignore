@@ -1,0 +1,14 @@
+.git
+.github
+.idea
+.vscode
+target
+*.log
+*.iml
+.env
+.env.*
+!.env.example
+docker/grafana
+docker/prometheus.yml
+docs
+README.md

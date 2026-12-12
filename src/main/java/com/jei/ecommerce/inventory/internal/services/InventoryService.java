@@ -11,6 +11,7 @@ import com.jei.ecommerce.inventory.internal.models.StockReservation;
 import com.jei.ecommerce.inventory.internal.repositories.InventoryRepository;
 import com.jei.ecommerce.inventory.internal.repositories.StockReservationRepository;
 import com.jei.ecommerce.shared.exceptions.ResourceNotFoundException;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,6 +36,7 @@ public class InventoryService implements InventoryPort {
   private final InventoryRepository inventoryRepository;
   private final StockReservationRepository reservationRepository;
   private final ApplicationEventPublisher eventPublisher;
+  private final BusinessMetrics businessMetrics;
   private final Clock clock;
 
   @Override
@@ -110,6 +112,7 @@ public class InventoryService implements InventoryPort {
       int qty = entry.getValue();
       int updated = inventoryRepository.reserveAtomically(skuId, qty, now);
       if (updated == 0) {
+        businessMetrics.recordInventoryOversellPrevented();
         throw new InsufficientStockException(skuId, qty);
       }
       reservationRepository.save(StockReservation.createActive(orderId, skuId, qty, expiresAt));

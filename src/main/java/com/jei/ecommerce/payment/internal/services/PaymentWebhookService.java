@@ -3,6 +3,7 @@ package com.jei.ecommerce.payment.internal.services;
 import com.jei.ecommerce.payment.api.PaymentFailedEvent;
 import com.jei.ecommerce.payment.api.PaymentSucceededEvent;
 import com.jei.ecommerce.payment.internal.config.PaymentProperties;
+import com.jei.ecommerce.payment.internal.exceptions.InvalidWebhookSignatureException;
 import com.jei.ecommerce.payment.internal.models.Payment;
 import com.jei.ecommerce.payment.internal.models.PaymentStatus;
 import com.jei.ecommerce.payment.internal.repositories.PaymentRepository;
@@ -11,6 +12,7 @@ import com.jei.ecommerce.payment.internal.utils.WebhookSignatureVerifier;
 import com.jei.ecommerce.payment.internal.web.PaymentWebhookPayload;
 import com.jei.ecommerce.payment.internal.web.WebhookAckResponse;
 import com.jei.ecommerce.shared.exceptions.ResourceNotFoundException;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
@@ -34,6 +36,7 @@ public class PaymentWebhookService {
   private final WebhookEventRepository webhookEventRepository;
   private final PaymentRepository paymentRepository;
   private final ApplicationEventPublisher eventPublisher;
+  private final BusinessMetrics businessMetrics;
   private final ObjectMapper objectMapper;
   private final Clock clock;
 
@@ -41,32 +44,35 @@ public class PaymentWebhookService {
   public WebhookAckResponse processSignedWebhook(
       String timestampHeader, String signatureHeader, String rawPayload) {
     Instant now = Instant.now(clock);
-    WebhookSignatureVerifier.verify(
-        paymentProperties.webhookSecret(),
-        timestampHeader,
-        signatureHeader,
-        rawPayload == null ? "" : rawPayload,
-        now,
-        paymentProperties.webhookTolerance());
+    try {
+      WebhookSignatureVerifier.verify(
+          paymentProperties.webhookSecret(),
+          timestampHeader,
+          signatureHeader,
+          rawPayload == null ? "" : rawPayload,
+          now,
+          paymentProperties.webhookTolerance());
+    } catch (InvalidWebhookSignatureException ex) {
+      businessMetrics.recordWebhookRejected();
+      throw ex;
+    }
 
     PaymentWebhookPayload payload = parsePayload(rawPayload);
     validatePayload(payload);
 
     String normalizedEventType = payload.eventType().trim().toUpperCase(Locale.ROOT);
-    boolean isNew =
-        webhookEventRepository.recordIfNew(
-            payload.eventId().trim(), paymentProperties.provider(), normalizedEventType, now);
+    boolean isNew = webhookEventRepository.recordIfNew(
+        payload.eventId().trim(), paymentProperties.provider(), normalizedEventType, now);
     if (!isNew) {
       log.info("Ignoring duplicate payment webhook event {}", payload.eventId());
+      businessMetrics.recordWebhookProcessed(normalizedEventType, "duplicate");
       return WebhookAckResponse.duplicate(payload.eventId().trim());
     }
 
-    Payment payment =
-        paymentRepository
-            .findByProviderPaymentId(payload.providerPaymentId().trim())
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException("Payment", payload.providerPaymentId().trim()));
+    Payment payment = paymentRepository
+        .findByProviderPaymentId(payload.providerPaymentId().trim())
+        .orElseThrow(
+            () -> new ResourceNotFoundException("Payment", payload.providerPaymentId().trim()));
 
     if (payment.getStatus() != PaymentStatus.INITIATED) {
       log.warn(
@@ -74,6 +80,7 @@ public class PaymentWebhookService {
           payment.getId(),
           payment.getStatus(),
           payload.eventId());
+      businessMetrics.recordWebhookProcessed(normalizedEventType, "terminal_ignored");
       return WebhookAckResponse.ignored(payload.eventId().trim(), payment.getStatus().name());
     }
 
@@ -102,10 +109,11 @@ public class PaymentWebhookService {
                 now));
       }
       default ->
-          throw new IllegalArgumentException(
-              "Unsupported payment webhook eventType: " + normalizedEventType);
+        throw new IllegalArgumentException(
+            "Unsupported payment webhook eventType: " + normalizedEventType);
     }
 
+    businessMetrics.recordWebhookProcessed(normalizedEventType, "processed");
     return WebhookAckResponse.processed(payload.eventId().trim(), payment.getStatus().name());
   }
 

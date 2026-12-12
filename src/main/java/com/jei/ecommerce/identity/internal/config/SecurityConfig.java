@@ -105,6 +105,8 @@ public class SecurityConfig {
                         "/api/v1/auth/**",
                         "/api/v1/webhooks/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/actuator/prometheus")
+                    .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/products/**", "/api/v1/categories/**")
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/cart/merge")

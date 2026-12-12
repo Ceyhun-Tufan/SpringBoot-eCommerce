@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -56,6 +57,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       }
     } catch (InvalidTokenException ex) {
       log.debug("Rejected JWT on {}: {}", request.getRequestURI(), ex.getMessage());
+      SecurityContextHolder.clearContext();
+    } catch (DataAccessException ex) {
+      log.error(
+          "Redis token revocation lookup unavailable on {}; failing closed for Bearer request: {}",
+          request.getRequestURI(),
+          ex.getMessage());
       SecurityContextHolder.clearContext();
     }
 

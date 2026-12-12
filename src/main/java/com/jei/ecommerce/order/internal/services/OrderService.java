@@ -11,6 +11,7 @@ import com.jei.ecommerce.order.internal.models.OrderSummaryView;
 import com.jei.ecommerce.order.internal.models.OrderView;
 import com.jei.ecommerce.order.internal.repositories.OrderRepository;
 import com.jei.ecommerce.shared.exceptions.ResourceNotFoundException;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import com.jei.ecommerce.shared.security.AuthPrincipal;
 import com.jei.ecommerce.shared.security.OwnershipGuard;
 import com.jei.ecommerce.shared.utils.CursorCodec;
@@ -38,6 +39,7 @@ public class OrderService implements OrderPort {
   private final OrderRepository orderRepository;
   private final InventoryPort inventoryPort;
   private final ApplicationEventPublisher eventPublisher;
+  private final BusinessMetrics businessMetrics;
   private final Clock clock;
 
   @Override
@@ -98,6 +100,7 @@ public class OrderService implements OrderPort {
     eventPublisher.publishEvent(
         new OrderCancelledEvent(
             order.getId(), order.getUserId(), order.getCancellationReason(), Instant.now(clock)));
+    businessMetrics.recordOrderCancelled("payment_or_system");
   }
 
   @Transactional(readOnly = true)
@@ -150,6 +153,7 @@ public class OrderService implements OrderPort {
     eventPublisher.publishEvent(
         new OrderCancelledEvent(
             saved.getId(), saved.getUserId(), saved.getCancellationReason(), Instant.now(clock)));
+    businessMetrics.recordOrderCancelled("customer_or_admin");
     return OrderView.from(saved);
   }
 
@@ -168,6 +172,7 @@ public class OrderService implements OrderPort {
     eventPublisher.publishEvent(
         new OrderCancelledEvent(
             order.getId(), order.getUserId(), order.getCancellationReason(), Instant.now(clock)));
+    businessMetrics.recordOrderCancelled("reservation_expired");
   }
 
   private static int normalizeLimit(Integer rawLimit) {

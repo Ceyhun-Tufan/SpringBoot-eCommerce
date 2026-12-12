@@ -17,6 +17,7 @@ import com.jei.ecommerce.order.internal.models.ShippingAddress;
 import com.jei.ecommerce.order.internal.repositories.OrderRepository;
 import com.jei.ecommerce.shared.idempotency.IdempotencyResult;
 import com.jei.ecommerce.shared.idempotency.IdempotencyService;
+import com.jei.ecommerce.shared.metrics.BusinessMetrics;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,6 +50,7 @@ public class CheckoutService {
   private final InventoryPort inventoryPort;
   private final OrderRepository orderRepository;
   private final ApplicationEventPublisher eventPublisher;
+  private final BusinessMetrics businessMetrics;
   private final Clock clock;
 
   @Transactional
@@ -124,6 +126,7 @@ public class CheckoutService {
             saved.getCurrency(),
             Instant.now(clock)));
 
+    businessMetrics.recordOrderPlaced(saved.getCurrency());
     scheduleCartClearAfterCommit(userId);
     return OrderView.from(saved);
   }

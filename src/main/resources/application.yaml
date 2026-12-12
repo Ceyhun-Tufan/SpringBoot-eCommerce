@@ -68,6 +68,8 @@ app:
       enabled: true
       auth-max-requests: 20
       auth-window: 1m
+      checkout-max-requests: 15
+      checkout-window: 1m
       trust-forwarded-for: true
   inventory:
     expiry-sweep-interval: 60s
@@ -79,3 +81,7 @@ app:
     provider: mock
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:local-dev-only-webhook-hmac-secret-at-least-32-bytes}
     webhook-tolerance: 5m
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [req=%X{requestId:-none}] %logger{36} - %msg%n"

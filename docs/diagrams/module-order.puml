@@ -1,0 +1,43 @@
+@startuml
+title <size:24>Order</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System_Boundary("EcommerceApplication_boundary", "EcommerceApplication", $tags="") {
+  Container_Boundary("EcommerceApplication.EcommerceApplication_boundary", "EcommerceApplication", $tags="") {
+    Component(EcommerceApplication.EcommerceApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(EcommerceApplication.EcommerceApplication.Catalog, "Catalog", $techn="Module", $descr="", $tags="", $link="")
+    Component(EcommerceApplication.EcommerceApplication.Inventory, "Inventory", $techn="Module", $descr="", $tags="", $link="")
+    Component(EcommerceApplication.EcommerceApplication.Cart, "Cart", $techn="Module", $descr="", $tags="", $link="")
+    Component(EcommerceApplication.EcommerceApplication.Order, "Order", $techn="Module", $descr="", $tags="", $link="")
+  }
+
+}
+
+Rel(EcommerceApplication.EcommerceApplication.Catalog, EcommerceApplication.EcommerceApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Inventory, EcommerceApplication.EcommerceApplication.Catalog, "listens to", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Inventory, EcommerceApplication.EcommerceApplication.Shared, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Cart, EcommerceApplication.EcommerceApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Cart, EcommerceApplication.EcommerceApplication.Catalog, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Cart, EcommerceApplication.EcommerceApplication.Inventory, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Order, EcommerceApplication.EcommerceApplication.Inventory, "listens to", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Order, EcommerceApplication.EcommerceApplication.Shared, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Order, EcommerceApplication.EcommerceApplication.Cart, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Order, EcommerceApplication.EcommerceApplication.Catalog, "uses", $techn="", $tags="", $link="")
+Rel(EcommerceApplication.EcommerceApplication.Order, EcommerceApplication.EcommerceApplication.Inventory, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

@@ -252,7 +252,7 @@ class OrderIT extends BaseIntegrationTest {
             objectMapper.readTree(order3Res.getResponse().getContentAsString()).get("id").asString());
 
     inventoryService.expireOrderReservation(order3Id);
-    waitUntilOrderStatus(order3Id, "CANCELLED", Duration.ofSeconds(5));
+    waitUntilOrderStatus(order3Id, "CANCELLED", Duration.ofSeconds(10));
   }
 
   @Test

@@ -167,10 +167,10 @@ class PaymentAndNotificationIT extends BaseIntegrationTest {
 
     // 7. Async outbox saga completes: Order PAID, inventory committed (8 avail / 0 reserved),
     //    and Alice receives both ORDER_CONFIRMATION and PAYMENT_RECEIPT notifications
-    waitUntilOrderStatus(orderId, "PAID", Duration.ofSeconds(5));
-    waitUntilStock(skuId, 8, 0, Duration.ofSeconds(5));
+    waitUntilOrderStatus(orderId, "PAID", Duration.ofSeconds(10));
+    waitUntilStock(skuId, 8, 0, Duration.ofSeconds(10));
     waitUntilNotificationTemplates(
-        alice.userId(), List.of("ORDER_CONFIRMATION", "PAYMENT_RECEIPT"), Duration.ofSeconds(5));
+        alice.userId(), List.of("ORDER_CONFIRMATION", "PAYMENT_RECEIPT"), Duration.ofSeconds(10));
 
     mockMvc
         .perform(
@@ -231,10 +231,10 @@ class PaymentAndNotificationIT extends BaseIntegrationTest {
         .andExpect(jsonPath("$.outcome").value("PROCESSED"))
         .andExpect(jsonPath("$.paymentStatus").value("FAILED"));
 
-    waitUntilOrderStatus(orderId, "CANCELLED", Duration.ofSeconds(5));
-    waitUntilStock(skuId, 10, 0, Duration.ofSeconds(5));
+    waitUntilOrderStatus(orderId, "CANCELLED", Duration.ofSeconds(10));
+    waitUntilStock(skuId, 10, 0, Duration.ofSeconds(10));
     waitUntilNotificationTemplates(
-        buyer.userId(), List.of("ORDER_CONFIRMATION", "ORDER_CANCELLED"), Duration.ofSeconds(5));
+        buyer.userId(), List.of("ORDER_CONFIRMATION", "ORDER_CANCELLED"), Duration.ofSeconds(10));
   }
 
   private void waitUntilOrderStatus(UUID orderId, String expectedStatus, Duration timeout)

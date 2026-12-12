@@ -79,12 +79,21 @@ class CatalogIT extends BaseIntegrationTest {
     String keyboardsId =
         objectMapper.readTree(childRes.getResponse().getContentAsString()).get("id").asString();
 
-    // 3. Public category tree returns hierarchy
-    mockMvc
-        .perform(get("/api/v1/categories"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.categories[0].slug").value("electronics"))
-        .andExpect(jsonPath("$.categories[0].children[0].slug").value("keyboards"));
+    // 3. Public category tree returns hierarchy (order-independent across shared IT database)
+    MvcResult categoriesRes =
+        mockMvc.perform(get("/api/v1/categories")).andExpect(status().isOk()).andReturn();
+    JsonNode categories =
+        objectMapper.readTree(categoriesRes.getResponse().getContentAsString()).get("categories");
+    JsonNode electronicsNode = null;
+    for (JsonNode category : categories) {
+      if ("electronics".equals(category.get("slug").asString())) {
+        electronicsNode = category;
+        break;
+      }
+    }
+    assertThat(electronicsNode).isNotNull();
+    assertThat(electronicsNode.get("children").get(0).get("slug").asString())
+        .isEqualTo("keyboards");
 
     // 4. Create 3 active products and 1 draft product with SKUs
     String p1Id =

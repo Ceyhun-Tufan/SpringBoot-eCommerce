@@ -1,6 +1,7 @@
 package com.jei.ecommerce.shared.models;
 
 import java.util.Currency;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -10,7 +11,7 @@ public record Money(long amountMinor, String currency) {
 
   public Money {
     Objects.requireNonNull(currency, "currency must not be null");
-    String normalized = currency.trim().toUpperCase();
+    String normalized = currency.trim().toUpperCase(Locale.ROOT);
     Currency.getInstance(normalized);
     currency = normalized;
   }

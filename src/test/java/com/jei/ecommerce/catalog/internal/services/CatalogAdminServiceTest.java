@@ -2,7 +2,6 @@ package com.jei.ecommerce.catalog.internal.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -12,7 +11,6 @@ import com.jei.ecommerce.catalog.internal.exceptions.DuplicateSkuCodeException;
 import com.jei.ecommerce.catalog.internal.exceptions.DuplicateSlugException;
 import com.jei.ecommerce.catalog.internal.models.Product;
 import com.jei.ecommerce.catalog.internal.models.ProductStatus;
-import com.jei.ecommerce.catalog.internal.models.Sku;
 import com.jei.ecommerce.catalog.internal.models.SkuView;
 import com.jei.ecommerce.catalog.internal.repositories.CategoryRepository;
 import com.jei.ecommerce.catalog.internal.repositories.ProductRepository;
@@ -80,7 +78,6 @@ class CatalogAdminServiceTest {
         Product.create(categoryId, "tshirt", "Cotton Tee", "Soft tee", ProductStatus.ACTIVE);
     when(productRepository.findWithSkusById(product.getId())).thenReturn(Optional.of(product));
     when(skuRepository.existsBySkuCodeIgnoreCase("TEE-BLK-L")).thenReturn(false);
-    when(skuRepository.saveAndFlush(any(Sku.class))).thenAnswer(inv -> inv.getArgument(0));
     when(cacheManager.getCache(CatalogCacheConfig.PRODUCT_CACHE)).thenReturn(productCache);
 
     SkuView view =

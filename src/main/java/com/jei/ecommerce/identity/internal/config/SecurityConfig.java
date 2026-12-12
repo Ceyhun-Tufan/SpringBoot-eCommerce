@@ -9,8 +9,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.Instant;
+import java.util.Locale;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -39,11 +39,6 @@ import tools.jackson.databind.ObjectMapper;
 @EnableMethodSecurity
 @EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
 public class SecurityConfig {
-
-  @Bean
-  public Clock utcClock() {
-    return Clock.systemUTC();
-  }
 
   @Bean
   public PasswordEncoder passwordEncoder() {
@@ -136,7 +131,7 @@ public class SecurityConfig {
 
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setTitle(status.getReasonPhrase());
-    problem.setType(URI.create("urn:ecommerce:error:" + errorCode.toLowerCase()));
+    problem.setType(URI.create("urn:ecommerce:error:" + errorCode.toLowerCase(Locale.ROOT)));
     problem.setInstance(URI.create(request.getRequestURI()));
     problem.setProperty("errorCode", errorCode);
     problem.setProperty("timestamp", Instant.now());

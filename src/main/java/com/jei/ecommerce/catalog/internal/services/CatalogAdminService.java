@@ -145,7 +145,7 @@ public class CatalogAdminService {
 
     Sku sku = product.addSku(normalizedCode, price, attributes, active);
     try {
-      sku = skuRepository.saveAndFlush(sku);
+      productRepository.flush();
     } catch (DataIntegrityViolationException ex) {
       throw new DuplicateSkuCodeException(normalizedCode);
     }

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jei.ecommerce.support.BaseIntegrationTest;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -67,7 +68,7 @@ class IdentityIT extends BaseIntegrationTest {
                       "fullName": "Alice Duplicate"
                     }
                     """
-                        .formatted(email.toUpperCase())))
+                        .formatted(email.toUpperCase(Locale.ROOT))))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.errorCode").value("EMAIL_ALREADY_EXISTS"));
 

@@ -6,6 +6,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ public class GlobalExceptionHandler {
   public ProblemDetail handleDomainException(DomainException ex, HttpServletRequest request) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
     problem.setTitle(ex.getStatus().getReasonPhrase());
-    problem.setType(URI.create(ERROR_URN_PREFIX + ex.getErrorCode().toLowerCase()));
+    problem.setType(URI.create(ERROR_URN_PREFIX + ex.getErrorCode().toLowerCase(Locale.ROOT)));
     problem.setInstance(URI.create(request.getRequestURI()));
     problem.setProperty("errorCode", ex.getErrorCode());
     problem.setProperty("timestamp", Instant.now());

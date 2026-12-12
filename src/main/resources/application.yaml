@@ -64,3 +64,6 @@ app:
       enabled: true
       auth-max-requests: 20
       auth-window: 1m
+  inventory:
+    expiry-sweep-interval: 60s
+    expiry-batch-size: 50

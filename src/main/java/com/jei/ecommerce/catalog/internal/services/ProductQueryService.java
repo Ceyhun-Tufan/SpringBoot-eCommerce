@@ -44,7 +44,7 @@ public class ProductQueryService {
   @Transactional(readOnly = true)
   @Cacheable(
       cacheNames = CatalogCacheConfig.PRODUCT_CACHE,
-      key = "#slug.trim().toLowerCase()",
+      key = "#slug.trim().toLowerCase(T(java.util.Locale).ROOT)",
       sync = true)
   public ProductDetailView getActiveProductBySlug(String slug) {
     String normalizedSlug = SlugUtils.normalize(slug);
